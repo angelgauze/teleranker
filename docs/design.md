@@ -123,7 +123,7 @@ title, intro and top spacing, and nothing is pinned except the header.
 Pinned on every page, solid `canvas`, 56px (60px from `sm`). Logo on the left;
 on the right the page links (Promos, Providers, Plan), a thin rule, then a
 **Help** menu (How value is calculated, About 4G and 5G, What the update labels
-mean). The current page has the `selected` fill and `aria-current`. On phones
+mean, then after a rule Privacy and terms; links live in `src/lib/ui/nav.ts`). The current page has the `selected` fill and `aria-current`. On phones
 everything folds into a menu button. Bars pinned below the header offset by its
 height.
 
@@ -143,6 +143,16 @@ height.
   Reports.
 - Help sections at the bottom: heading left; a lead sentence and labelled rows
   right.
+
+### Privacy and terms
+
+The one page that reads like a document, so it breaks the two-column rule on
+purpose: a single 39rem reading column. The display title, a small uppercase
+"Last updated" line in `fg-4`, two intro paragraphs, then a numbered contents
+list between dashed rules whose items jump to each section (plain `#` links,
+`HashScroll`). Sections are a 32px heading (24px on phones), a lead sentence in
+`fg`, and short bulleted points that open with a bold label ("Area. Optional…").
+Every claim must match the code; change the page with the feature.
 
 ### Compare
 
@@ -242,7 +252,8 @@ Proposed; needs team approval (AGENTS.md §14).
     others know where it applies.", and "Name · optional" (placeholder
     "Anonymous") with "Leave blank to post as Anonymous.", side by side.
   - A footer: "Reviews appear once they've been checked. Leave out your number
-    and address. How we use reviews" (linking to the Privacy page) and **Post
+    and address. How we use reviews" (linking to `/privacy#reviews`,
+    `REVIEWS_PRIVACY_HREF` in `src/lib/ui/nav.ts`) and **Post
     review** on the right; on phones pinned to the bottom, full width.
 
   After posting: "Thanks. Your review will appear once it has been checked."

@@ -8,7 +8,7 @@ const HELP_ID = "help-menu";
  * The header's Help menu, a native popover; choosing a link closes it. Plain <a>
  * links, so the browser's own jump lands on the section from any page.
  */
-export function HelpMenu({ links }: { links: ReadonlyArray<{ href: string; label: string }> }) {
+export function HelpMenu({ links }: { links: ReadonlyArray<{ href: string; label: string; separated?: boolean }> }) {
   const menu = useRef<HTMLDivElement>(null);
 
   return (
@@ -32,7 +32,7 @@ export function HelpMenu({ links }: { links: ReadonlyArray<{ href: string; label
       >
         <ul aria-label="Help">
           {links.map((link) => (
-            <li key={link.href}>
+            <li key={link.href} className={link.separated ? "mt-1.5 border-t border-line pt-1.5" : undefined}>
               <a
                 href={link.href}
                 onClick={() => menu.current?.hidePopover()}
