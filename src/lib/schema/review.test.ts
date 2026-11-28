@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
+import { AREAS } from "../reviews/areas";
 import { REVIEW_BODY_MAX_LENGTH, reviewInputSchema } from "./review";
 
 const baseReview = {
   providerId: "smart",
+  topic: "SIGNAL",
   body: "Signal is stable in my area.",
 };
 
@@ -38,5 +40,22 @@ describe("reviewInputSchema", () => {
   it("rejects a provider-less review", () => {
     const { providerId: _providerId, ...rest } = baseReview;
     expect(reviewInputSchema.safeParse(rest).success).toBe(false);
+  });
+
+  it("requires one of the known topics", () => {
+    const { topic: _topic, ...rest } = baseReview;
+    expect(reviewInputSchema.safeParse(rest).success).toBe(false);
+    expect(reviewInputSchema.safeParse({ ...baseReview, topic: "PRICE" }).success).toBe(false);
+  });
+
+  it("accepts an area from the list and treats a blank area as not given", () => {
+    const code = AREAS[0].code;
+    expect(reviewInputSchema.parse({ ...baseReview, areaCode: code }).areaCode).toBe(code);
+    expect(reviewInputSchema.parse({ ...baseReview, areaCode: " " }).areaCode).toBeUndefined();
+  });
+
+  it("rejects an area that is not a listed PSGC code", () => {
+    expect(reviewInputSchema.safeParse({ ...baseReview, areaCode: "Quezon City" }).success).toBe(false);
+    expect(reviewInputSchema.safeParse({ ...baseReview, areaCode: "0000000000" }).success).toBe(false);
   });
 });
