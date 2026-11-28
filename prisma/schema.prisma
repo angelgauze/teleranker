@@ -18,14 +18,14 @@ datasource db {
 /// A mobile network operator. The list is data-driven so new providers can be
 /// added without a code change.
 model Provider {
-  id         String   @id
-  name       String
-  websiteUrl String?
+  id           String   @id
+  name         String
+  websiteUrl   String?
   /// General public promo page, linked for promos without their own source link.
   promoPageUrl String?
-  isActive   Boolean  @default(true)
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 
   promos         Promo[]
   reviews        Review[]
@@ -86,16 +86,16 @@ model Promo {
   /// Price in centavos (PHP). 10000 = PHP 100.00.
   priceCentavos Int
 
-  dataKind  DataAllocationKind @default(UNKNOWN)
+  dataKind    DataAllocationKind @default(UNKNOWN)
   /// Set only when dataKind = TOTAL. This is the headline allowance, which may
   /// include app-specific or 5G-only allocations.
-  dataGb    Decimal?          @db.Decimal(10, 2)
+  dataGb      Decimal?           @db.Decimal(10, 2)
   /// The part of dataGb usable on any site/app, when the provider publishes a
   /// breakdown. Rankings use this so app-specific data is compared fairly.
-  allAccessGb Decimal?        @db.Decimal(10, 2)
+  allAccessGb Decimal?           @db.Decimal(10, 2)
   /// Notes for inclusions that are not modelled yet (app-specific, night,
   /// rollover, throttled data) so the uncertainty is preserved.
-  dataNotes String?
+  dataNotes   String?
 
   /// Null when the validity period is not published or the promo never
   /// expires. Null means unknown unless noExpiry is true, never zero.
@@ -124,6 +124,8 @@ model Promo {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  reports PromoReport[]
+
   @@unique([providerId, externalKey])
   @@index([providerId, status])
   @@index([priceCentavos])
@@ -140,7 +142,7 @@ model PromoOverride {
   provider    Provider @relation(fields: [providerId], references: [id], onDelete: Cascade)
   externalKey String
 
-  compatibility PromoCompatibility
+  compatibility          PromoCompatibility
   /// The collector's own value for the promo when the override was last
   /// applied, restored if the override is removed. Null until first applied.
   collectedCompatibility PromoCompatibility?
@@ -156,28 +158,111 @@ model PromoOverride {
   @@unique([providerId, externalKey])
 }
 
-/// Moderation is not implemented yet; the field exists so a review can be
-/// hidden without losing it once moderation is decided (AGENTS.md section 14).
+/// Reviews are moderated (AGENTS.md section 14, decided 2026-11-29): a new
+/// review waits as PENDING and is shown only once ACCEPTED. Rejected reviews
+/// are kept, so a decision can be undone.
 enum ReviewStatus {
-  PUBLISHED
-  HIDDEN
+  PENDING
+  ACCEPTED
+  REJECTED
 }
 
+/// What a review is about. One short word each in the UI.
+enum ReviewTopic {
+  SIGNAL
+  SPEED
+  SERVICE
+  LOAD
+  OTHER
+}
+
+/// Automatic hints for the admin queue; they never decide on their own.
+enum ReviewFlag {
+  PHONE_NUMBER
+  LINK
+}
+
+/// A review of a provider's service (reviews are about providers, not promos).
 model Review {
   id         String   @id @default(cuid())
   providerId String
   provider   Provider @relation(fields: [providerId], references: [id], onDelete: Cascade)
 
+  topic       ReviewTopic
+  /// PSGC code of a province or Metro Manila city (src/lib/reviews/areas.json).
+  /// Null = not given.
+  areaCode    String?      @db.VarChar(10)
   /// Null means the review is anonymous: a blank name is never stored as "".
   displayName String?
   /// Capped at 400 characters; enforced in Zod and by the column type.
   body        String       @db.VarChar(400)
-  status      ReviewStatus @default(PUBLISHED)
+  status      ReviewStatus @default(PENDING)
+  flags       ReviewFlag[] @default([])
+
+  /// When an admin last accepted or rejected it, and the name given at sign-in.
+  decidedAt DateTime?
+  decidedBy String?   @db.VarChar(40)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@index([providerId, status])
+  @@index([status, createdAt])
+}
+
+/// Why a visitor reported a promo.
+enum ReportReason {
+  PRICE
+  DATA_VALIDITY
+  COMPATIBILITY
+  UNAVAILABLE
+}
+
+/// Where the visitor saw the value they report.
+enum ReportSeenWhere {
+  PROVIDER_SITE
+  APP_SMS
+  STORE
+}
+
+enum ReportStatus {
+  OPEN
+  FIXED
+  DISMISSED
+}
+
+/// A visitor's report that a promo's details are wrong. Values only, no free
+/// text or contact details. A report never changes the promo: an admin
+/// re-checks the official source and corrects it the usual way.
+model PromoReport {
+  id      String @id @default(cuid())
+  promoId String
+  promo   Promo  @relation(fields: [promoId], references: [id], onDelete: Cascade)
+
+  reason    ReportReason
+  seenWhere ReportSeenWhere
+
+  /// What the visitor saw; only the fields the reason needs are set.
+  seenPriceCentavos Int?
+  seenDataGb        Decimal?            @db.Decimal(10, 2)
+  seenValidityDays  Int?
+  seenCompatibility PromoCompatibility?
+
+  /// What the listing showed when the report was sent.
+  listedPriceCentavos Int
+  listedDataGb        Decimal?           @db.Decimal(10, 2)
+  listedValidityDays  Int?
+  listedCompatibility PromoCompatibility
+
+  status    ReportStatus @default(OPEN)
+  decidedAt DateTime?
+  decidedBy String?      @db.VarChar(40)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status, createdAt])
+  @@index([promoId])
 }
 
 enum ScrapeRunStatus {

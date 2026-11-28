@@ -53,14 +53,18 @@ added without redesigning the application.
     - Document the scoring method and avoid presenting unsupported
       measurements as facts.
 8.  Side-by-side comparison of up to two selected promos.
-9.  User-submitted reviews:
+9.  User-submitted reviews of a provider's service:
     - Optional name; blank means anonymous.
     - Review text limited to 400 characters.
+    - A topic (Signal, Speed, Service, Load, Other) and an optional area.
+    - Shown only after an administrator accepts them.
 10. Admin functionality for data management and manual overrides.
 11. Automated data collection with validation, logging, and failure
     alerts.
 12. Safe publishing that retains the last-known-good data if a scrape
     fails or produces invalid results.
+13. Reporting a wrong detail on a promo (added 2026-11-29): visitors report
+    what they saw, administrators re-check the official source.
 
 ### Out of scope unless the project team explicitly approves a change
 
@@ -159,6 +163,33 @@ Acceptance criteria:
 - Validate and sanitize submitted content on the server.
 - Do not expose private or administrative data through review
   endpoints.
+- Each review has a topic (Signal, Speed, Service, Load, Other) and an
+  optional area chosen from the PSA's PSGC list (a province, or a Metro
+  Manila city), stored as its PSGC code.
+- A new review waits as Pending and is shown only after an administrator
+  accepts it.
+
+#### Reporting a wrong promo detail
+
+As a customer, I want to report when a promo's price, data, validity,
+4G/5G support or availability differs from what I saw, so the listing can
+be corrected.
+
+Acceptance criteria:
+
+- Every promo offers a report action from the listing.
+- The reporter picks one reason: price, data or validity, 4G/5G support,
+  or no longer offered.
+- For price, data, validity or 4G/5G support, the reporter gives the value
+  they saw; the form shows the value currently listed.
+- The reporter says where they saw it: the provider's site, the provider's
+  app or SMS, or a store.
+- No free text, name or contact details are collected.
+- Validate the report on the server against the same schema as the form.
+- A report never changes published promo data by itself; an administrator
+  re-checks the official source and corrects the promo through the usual
+  collection or manual import.
+- The report keeps a copy of the values listed when it was sent.
 
 ### Administrators
 
@@ -174,6 +205,23 @@ Acceptance criteria:
 - A suspicious, empty, or invalid run does not replace published data.
 - The application continues displaying the last-known-good data after
   a failed run.
+
+#### Moderating reviews and reports
+
+As an administrator, I want to accept or reject reviews and work through
+promo reports, so only appropriate reviews are shown and reported mistakes
+are checked.
+
+Acceptance criteria:
+
+- The admin panel requires signing in; every admin page and action checks
+  it on the server (see `docs/adr/0003-admin-sign-in.md`).
+- Reviews can be accepted or rejected one at a time or several at once.
+- A decision can be undone; rejected reviews are kept, not deleted.
+- Reviews containing a phone number or a link are flagged for attention;
+  flags never decide on their own.
+- Each decision records when it was made and the name given at sign-in.
+- Reports can be marked fixed or dismissed.
 
 #### Safe deployment and rollback
 
@@ -268,15 +316,29 @@ A provider record should support:
 
 ### Review
 
-A review record will likely need:
+A review record needs:
 
 - Stable ID.
-- Related provider (and optionally a related promo if the team
-  approves that scope).
+- Related provider (reviews are about a provider's service, not a promo;
+  decided 2026-11-29).
+- Topic: signal, speed, service, load or other.
+- Optional area: a PSGC code from the bundled list.
 - Optional display name.
 - Review text (maximum 400 characters).
 - Submission timestamp.
-- Moderation/status fields if moderation is implemented.
+- Status (pending, accepted, rejected), flags, and who decided and when.
+
+### Report
+
+A promo report needs:
+
+- Stable ID and the related promo.
+- Reason: price, data or validity, 4G/5G support, or no longer offered.
+- The values the reporter saw (price in centavos, GB, days or
+  compatibility), whichever the reason needs.
+- Where it was seen: provider's site, app or SMS, or store.
+- A copy of the values listed when the report was sent.
+- Status (open, fixed, dismissed), and who decided and when.
 
 ### Scrape run
 
@@ -542,9 +604,16 @@ Do not guess these decisions. Track and resolve them explicitly:
   when a provider's rules or terms change. Still open: where the job runs
   (depends on hosting) and the per-provider terms sign-off
   (`termsReviewed`) required before scheduled production runs.
-- Whether reviews are associated with providers, promos, or both.
-- Whether reviews require moderation.
-- Admin authentication and authorization approach.
+- Whether reviews are associated with providers, promos, or both —
+  resolved 2026-11-29: reviews are about a provider's service; reports
+  (a new feature, see section 3) are about a promo.
+- Whether reviews require moderation — resolved 2026-11-29: yes; new
+  reviews wait as Pending until an administrator accepts them.
+- Admin authentication and authorization approach — resolved 2026-11-29:
+  one shared team passcode, hashed in an environment variable, with a
+  signed session cookie; see `docs/adr/0003-admin-sign-in.md`.
+- Review area granularity — resolved 2026-11-29: a province or a Metro
+  Manila city from the PSA's PSGC list (3Q 2026 release), optional.
 - Whether user accounts are needed at all.
 - Alert delivery method.
 - Deployment and rollback platform.

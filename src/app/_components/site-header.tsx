@@ -1,17 +1,10 @@
 import Link from "next/link";
-import { NAV_ITEMS } from "@/lib/ui/nav";
+import { HELP_LINKS, NAV_ITEMS } from "@/lib/ui/nav";
 import { HelpMenu } from "./help-menu";
 import { Logo } from "./logo";
 import { NavLink } from "./nav-link";
 
 const MENU_ID = "site-menu";
-
-/** The site's help sections, reachable from every page (each lands on its section). */
-const HELP_LINKS = [
-  { href: "/#how-value", label: "How value is calculated" },
-  { href: "/#about-4g-5g", label: "About 4G and 5G" },
-  { href: "/providers#update-labels", label: "What the update labels mean" },
-] as const;
 
 /** Logo left; page links and the Help menu right; one menu button on phones. */
 export function SiteHeader() {
@@ -64,7 +57,7 @@ export function SiteHeader() {
               </li>
             ))}
             {HELP_LINKS.map((link, index) => (
-              <li key={link.href} className={index === 0 ? "mt-1 border-t border-line pt-1" : undefined}>
+              <li key={link.href} className={index === 0 || link.separated ? "mt-1 border-t border-line pt-1" : undefined}>
                 {/* Plain <a>, like the Help menu's, so it lands on the section from any page. */}
                 <a
                   href={link.href}

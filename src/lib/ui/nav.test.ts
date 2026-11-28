@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isCurrentPath, NAV_ITEMS } from "./nav";
+import { HELP_LINKS, isCurrentPath, NAV_ITEMS, REVIEWS_PRIVACY_HREF } from "./nav";
 
 describe("isCurrentPath", () => {
   it("matches the home page only on /", () => {
@@ -25,5 +25,16 @@ describe("NAV_ITEMS", () => {
       { href: "/providers", label: "Providers" },
       { href: "/plan", label: "Plan" },
     ]);
+  });
+});
+
+describe("HELP_LINKS", () => {
+  it("ends with the Privacy and terms page, set apart from the help sections", () => {
+    expect(HELP_LINKS.at(-1)).toEqual({ href: "/privacy", label: "Privacy and terms", separated: true });
+    expect(HELP_LINKS.filter((link) => link.separated)).toHaveLength(1);
+  });
+
+  it("sends the review form's link to the reviews section of that page", () => {
+    expect(REVIEWS_PRIVACY_HREF).toBe("/privacy#reviews");
   });
 });

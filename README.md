@@ -16,7 +16,8 @@ DITO, TNT and GOMO; the provider list is configurable). Requirements live in
 | Smart, TNT, GOMO | Manual import only ([`docs/providers.md`](./docs/providers.md)) |
 | Safe publishing, run logs, alerts | Implemented (alerts go to the console until a channel is chosen) |
 | Provider pages and site navigation | Implemented (provider highlights to follow) |
-| Reviews, admin panel | Not built yet |
+| Reviews and promo reports | Database, validation and form actions built; public pages to follow (`src/app/_actions/feedback.ts`) |
+| Admin panel (review and report queues) | Implemented behind a shared passcode ([`docs/adr/0003-admin-sign-in.md`](./docs/adr/0003-admin-sign-in.md)) |
 
 No provider data is committed to this repository. Promos appear only after a
 collection run or a manual import publishes to your own database.
@@ -44,7 +45,8 @@ pnpm dev                                           # http://localhost:3000
 
 ## Deploying
 
-1. Set `DATABASE_URL` in the host's environment settings, never in a committed file.
+1. Set `DATABASE_URL`, `ADMIN_PASSCODE_HASH` and `ADMIN_SESSION_SECRET` in the host's
+   environment settings, never in a committed file ([Admin](#admin)).
 2. Build with `pnpm install` (also generates the Prisma client) and `pnpm build`.
 3. Apply migrations with `pnpm db:deploy`. Never run `db:migrate` against a hosted database.
 4. Load data from any machine whose `DATABASE_URL` points at the hosted database: run the
@@ -67,12 +69,18 @@ pnpm dev                                           # http://localhost:3000
 | `pnpm import:promos --file=<csv> [--publish]` | Validate (and publish) the hand-entered promo sheet, listed beside collected promos ([manual import](./docs/providers.md#manual-import)) |
 | `pnpm overrides:template --provider=<id> --out=<csv>` | Export the override sheet for a collected provider, pre-filled ([checked values](./docs/providers.md#checked-values-on-collected-promos-overrides)) |
 | `pnpm import:overrides --file=<csv> [--publish]` | Validate (and save) checked 4G/5G values for collected promos |
+| `pnpm admin:passcode` | Print the admin passcode hash and session secret for `.env` ([Admin](#admin)) |
 
 ## Layout
 
 ```
-prisma/                     Schema (Provider, Promo, PromoOverride, Review, ScrapeRun) and migrations
-src/app/                    Listing, compare and provider pages
+prisma/                     Schema (Provider, Promo, PromoOverride, Review, PromoReport, ScrapeRun) and migrations
+src/app/                    Listing, compare, plan and provider pages
+src/app/admin/              Admin sign-in and the review and report queues
+src/app/_actions/           Form actions for reviews and promo reports
+src/proxy.ts                Early redirect to admin sign-in (every admin page and action checks again)
+src/lib/admin/              Passcode hashing, signed session cookie, sign-in limit, report wording
+src/lib/reviews/            Review topics, flags (phone numbers, links) and review areas (PSGC)
 src/lib/schema/             Zod schemas: the single validation boundary
 src/lib/collect/            Fetching, validation, publish policy, alerts, provider registry
 src/lib/collect/collectors/ Provider parsers and HTML fixtures
@@ -117,6 +125,32 @@ listed but never scored. Coverage and speed are not part of the score. Details:
   applied on top of collected promos on every run.
 - A promo not re-checked for more than 14 days shows as "Outdated"
   (`src/lib/freshness.ts`).
+
+## Admin
+
+The admin panel (`/admin`) holds the review and report queues. Sign-in is one
+shared team passcode plus your name ([ADR 0003](./docs/adr/0003-admin-sign-in.md)).
+Nothing about admins is stored in the database: the server keeps only a hash
+of the passcode, in an environment variable.
+
+1. Pick a passphrase of at least 12 characters (a few random words) and keep it
+   in a password manager.
+2. Run `pnpm admin:passcode` and type it twice. It prints `ADMIN_PASSCODE_HASH`
+   and a fresh `ADMIN_SESSION_SECRET`.
+3. Put both lines in `.env` and in the host's environment settings.
+4. Share the passphrase privately with the team. To lock someone out, or after
+   a leak, run the command again with a new passphrase: every session ends.
+
+Five wrong passcodes from one address wait 15 minutes. Each decision records
+the name typed at sign-in and the time.
+
+**Review areas.** A review can name its area: a province, a Metro Manila city
+or Pateros, or an independent city, from the PSA's Philippine Standard
+Geographic Code. The list is `src/lib/reviews/areas.json` (from the 3rd quarter
+2026 Provincial Summary); reviews store the 10-digit code. To refresh it,
+download a newer "PSGC Provincial Summary" from psa.gov.ph and convert its
+rows to the same JSON shape (code, name, kind, region), keeping every code
+already in use.
 
 ## Tests
 
