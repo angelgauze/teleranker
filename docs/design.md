@@ -138,6 +138,9 @@ height.
 - Removable filter pills; a results bar with the count and Sort.
 - A dense table from `lg`; cards below it, one a row on phones and two a row
   from `sm`. "Show 24 more" below.
+- Each row's check line ends with **Report** ("DITO · Checked Nov 26 · Source ·
+  Report"); phone cards end with a full-width "Report a problem" button. See
+  Reports.
 - Help sections at the bottom: heading left; a lead sentence and labelled rows
   right.
 
@@ -178,8 +181,75 @@ height.
   scale shared by every provider (logarithmic, so ₱10, ₱100 and ₱1,000 are
   evenly spaced), current promos, how many need a 5G phone, and **See N promos
   →** at the right edge.
+- Each section ends with the reviews strip (see Reviews).
 - "What the update labels mean" at the bottom.
 - Old provider links (`/providers/dito`) redirect to that provider's section.
+
+### Reports (about a promo)
+
+Proposed; needs team approval (AGENTS.md §14).
+
+- **Report panel.** Opens over the current page at `/promos/<id>/report`,
+  like the Compare pop-up: a 640px dialog on desktop, a bottom sheet on
+  phones; a direct visit shows it as a full page.
+- **Header.** `ProviderBadge`, the promo name (17px, 590) and ✕ (44px). Then
+  the facts being corrected: Price, Data, Validity, GB per ₱100, and "Checked
+  Nov 26 · Official source ↗".
+- **What's wrong?** Four choice tiles, one choice: Price, Data or validity,
+  4G/5G support, No longer offered.
+- **The correction.** The chosen reason asks for the value the visitor saw,
+  never free text:
+  - Price: "Price you saw ₱" with "We list ₱70." under it.
+  - Data or validity: GB and days, prefilled with today's values ("Change
+    only what's different").
+  - 4G/5G support: which one they saw.
+  - No longer offered: nothing more.
+
+  Every reason then asks "Where did you see it?" (Provider's site, App or
+  SMS, Store) as a segmented switch.
+- **Send.** The note on the left ("We re-check DITO's page before anything on
+  the listing changes. Reports go to the TeleRanker team, not to DITO.") and
+  **Send report** on the right. On phones the button is pinned to the bottom
+  of the sheet, full width (48px). Sending with no reason picked shows "Pick
+  what's wrong first, so we know what to re-check." under the tiles.
+- **Short screens:** the facts move into the title bar and the four reasons
+  sit in one row.
+- A report never changes promo data. An admin re-checks the official source
+  and corrects the promo the usual way (a run or the sheet).
+
+### Reviews (about a provider)
+
+- **On Providers.** Each provider's section ends with a strip: "What people
+  say · 12 reviews", the two latest reviews (topic tag, area, date, text) and
+  "See all and write a review →". With none: "What people say · no reviews
+  yet" and "Write the first review →". Phones show the two latest as cards,
+  then a full-width button.
+- **Reviews panel.** Opens at `/providers/<id>/reviews`, like the Compare
+  pop-up (dialog on desktop, bottom sheet on phones, full page on a direct
+  visit). It has two views that swap in place.
+- **Read view.** Header "DITO reviews · 12" and ✕. A topic filter as one
+  segmented row ("All 12 | Signal 5 | Speed 4 | Service 2 | Load 1"), then
+  "Newest first". Each review: the topic tag, the name or "Anonymous", the
+  area, the date and the text. **Show N more** under the list. Then a separate
+  section, "Used DITO? Tell others how its signal, speed or service has been
+  where you are.", with **Write a review**: after Show more, never at the top.
+- **Write view.** Header: ← (labelled "Back to DITO reviews"), "Review DITO"
+  and ✕. Then:
+  - "What's it about?": five equal choice tiles in one row: Signal, Speed,
+    Service, Load, Other.
+  - "Your review": the text area with its counter (see Forms).
+  - "Area · optional" (type to search; see Areas) with "A city or province, so
+    others know where it applies.", and "Name · optional" (placeholder
+    "Anonymous") with "Leave blank to post as Anonymous.", side by side.
+  - A footer: "Reviews appear once they've been checked. Leave out your number
+    and address. How we use reviews" (linking to the Privacy page) and **Post
+    review** on the right; on phones pinned to the bottom, full width.
+
+  After posting: "Thanks. Your review will appear once it has been checked."
+- **Areas.** From the PSA's Philippine Standard Geographic Code (PSGC), kept
+  as a fixed file in the repo with the PSGC release noted and refreshed about
+  once a year. Province level, with Metro Manila split into its cities (about
+  100 entries). Stored as the PSGC code, never as typed text.
 
 ## Depth and shape
 
@@ -202,6 +272,7 @@ height.
 | Budget box       | The only `raised` field, with "Budget ₱" inside                                                    |
 | Segmented switch | Segments in a bordered track; selected is `selected` and 590                                       |
 | Toggle chips     | Bordered, highlighted when on, no check marks                                                      |
+| Choice tiles     | One choice from a short set (report reasons, review topics), equal width in one row where they fit. Selected: `selected` fill, an `fg-3` border, 590. No check mark |
 | Sheets and menus | Native popovers; bottom sheets on phones                                                           |
 | Filter pills     | Round, `surface`, with a small ✕                                                                   |
 | Value bar        | 64 × 4px, `fg-4` fill relative to the top GB per ₱100 shown                                        |
@@ -239,7 +310,8 @@ listing and Plan instead.
   box with a ✓ icon ("Thanks. Your review will appear once it has been
   checked." when reviews are moderated, "Thanks. Your review is posted."
   otherwise), plus a link back.
-- **Reviews in particular:** the name is optional and a blank name shows as
+- **Reviews in particular:** reviews are about a provider's service. A topic is
+  required; the name and the area are optional, and a blank name shows as
   "Anonymous"; the body is 1–400 characters after trimming (the schema in
   `src/lib/schema/review.ts`). Show each review's date like other dates, never
   the reviewer's private data.
@@ -249,20 +321,40 @@ listing and Plan instead.
 The admin panel is a working tool: dense, desktop-first, the same tokens and
 header, no marketing copy. It still works on phones (rows fold into cards).
 
-- **Queue:** a table like the listing's: one row per item with its key facts
-  (provider, name or "Anonymous", the review text, date) and its actions at the
-  right edge. A filter switch above it (Pending, Accepted, Rejected) uses the
-  segmented switch and shows counts ("Pending 12").
+- **Page:** the admin header (logo, an "ADMIN" badge, Reviews N, Reports N,
+  View site ↗) and a 40px title. No description: the panel is for the team.
+- **Review queue:** a segmented filter with counts ("Pending 12 | Flagged 2 |
+  Accepted 48 | Rejected 5") and "Showing 5 of 12 · oldest first". The table:
+  a checkbox, Provider (name, then topic and area), Review (name or
+  "Anonymous", the text, any flag tags), Sent, Status, then the actions at the
+  right edge.
+- **Order:** fixed per tab, no sort control: Pending and Flagged oldest first
+  (first in, first out), Accepted and Rejected newest first.
+- **Flags:** reviews that contain a phone number or a link get a tag (flag
+  icon plus written label: "Phone number", "Link") and also appear under
+  Flagged. A flag only points; an admin still decides.
 - **Status:** an icon plus a written label, like update labels: hollow dot =
   Pending, filled dot = Accepted, ✕ = Rejected. Never colour alone.
 - **Actions:** "Accept" is an outlined button; "Reject" is a plain text button
-  next to it. A destructive or hard-to-undo action (reject, delete) opens a
-  small confirmation that names the item and says what happens ("Reject this
-  review? It will not be shown."), with the action as the primary button and
-  "Cancel" beside it. No red: the wording and the confirm step carry the weight.
+  next to it. Reject has no confirmation: rejected reviews are kept and Undo
+  reverses it. An action that can't be undone (delete) opens a small
+  confirmation that names the item and says what happens, with the action as
+  the primary button and "Cancel" beside it. No red: the wording and the
+  confirm step carry the weight.
+- **Several at once:** ticking any row hides every row's buttons and shows one
+  bar pinned to the bottom of the screen (`raised`, `line-strong`, the shadow
+  on desktop only): "2 selected" with what was picked, then Clear, **Accept 2**
+  (outlined) and **Reject 2**. Only one set of buttons is ever on screen. On
+  phones the bar spans the width with two 48px buttons.
 - **Feedback:** after an action the row updates in place and a one-line status
-  appears above the table ("Review rejected."), announced to screen readers.
-  Offer "Undo" when the action can be reversed.
+  appears above the table ("Review accepted. It now shows in DITO's
+  reviews."), with **Undo**, announced to screen readers.
+- **Phones:** rows fold into cards with a 44px checkbox; a card's own Accept
+  and Reject sit at its foot. Landscape shows two cards a row.
+- **Reports queue** (only if reporting is approved): Open | Fixed | Dismissed.
+  Rows show the promo with its current values, the reason and the reported
+  values ("₱70 → ₱75 · seen on provider's site"), a "Check against" link to
+  the source, then **Mark fixed** (outlined) and Dismiss (plain text).
 - **States:** loading uses placeholder rows; an empty queue says so plainly
   ("No reviews waiting."); errors use the notice box with "Try again".
 - **Access:** every admin page and action checks authorization on the server;
@@ -287,6 +379,8 @@ header, no marketing copy. It still works on phones (rows fold into cards).
 - Dates "Nov 19, 2026" (Manila time); prices "₱1,299". Missing values:
   "Unknown", "None", "Not verified" or "Not applicable", never 0, blank or a bare
   dash.
+- Review topics: Signal, Speed, Service, Load, Other: one short word each, the
+  same in the form, the filter, the tags and the admin queue.
 - Headings speak to the user ("Plan for your needs", "Your usage"); first person
   only for what the user states ("My phone is 4G only").
 - Tab titles: the nav name for main pages ("Promos · TeleRanker"), otherwise the
