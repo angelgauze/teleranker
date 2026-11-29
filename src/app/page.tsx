@@ -159,7 +159,7 @@ function CallsAndTexts({ promo }: { promo: PublishedPromo["promo"] }) {
 }
 
 /** The phone row's short check line: "Checked Nov 26 · Source" (full source name for screen readers). */
-function ShortChecked({ entry }: { entry: PublishedPromo }) {
+function ShortChecked({ entry, report = false }: { entry: PublishedPromo; report?: boolean }) {
   const { promo, providerName } = entry;
   const date = promo.lastVerifiedAt
     ? `Checked ${promo.lastVerifiedAt.toLocaleDateString("en-PH", { day: "numeric", month: "short", timeZone: "Asia/Manila" })}`
@@ -182,6 +182,19 @@ function ShortChecked({ entry }: { entry: PublishedPromo }) {
       ) : (
         "No source link"
       )}
+      {report ? (
+        <>
+          {" · "}
+          <Link
+            href={`/promos/${entry.id}/report`}
+            scroll={false}
+            aria-label={`Report a problem with ${promo.name}`}
+            className="underline underline-offset-2"
+          >
+            Report
+          </Link>
+        </>
+      ) : null}
     </span>
   );
 }
@@ -252,7 +265,7 @@ function PromoTableRow({ entry, top }: { entry: PublishedPromo; top: number | nu
         </span>
         <span className={`mt-1 block text-xs ${MUTED}`}>
           <span className="font-medium text-fg-3">{entry.providerName} · </span>
-          <ShortChecked entry={entry} />
+          <ShortChecked entry={entry} report />
         </span>
       </th>
       <td className="px-3 py-3 text-right align-middle tabular-nums whitespace-nowrap text-fg">
@@ -362,6 +375,17 @@ function PromoListItem({ entry, top }: { entry: PublishedPromo; top: number | nu
           </dd>
         </div>
       </dl>
+      <Link
+        href={`/promos/${id}/report`}
+        scroll={false}
+        aria-label={`Report a problem with ${promo.name}`}
+        className="-mx-4 -mb-4 mt-4 flex min-h-14 items-center justify-center gap-2 rounded-b-xl border-t border-line-soft text-sm font-medium text-fg hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-[-2px]"
+      >
+        <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+          <path d="M5 21V4m0 0h12l-2.5 4L17 12H5" />
+        </svg>
+        Report a problem
+      </Link>
     </li>
   );
 }
