@@ -9,6 +9,7 @@ import { REVIEW_TOPICS, REVIEW_TOPIC_LABELS, type ReviewTopic } from "@/lib/revi
 import { formatDate } from "@/lib/ui/format";
 import { PAGE_SIZE } from "@/lib/ui/paging";
 import { ProviderReviewsDialog } from "./provider-reviews-dialog";
+import { ProviderReviewWriteView } from "./provider-review-write-view";
 import { RetryButton } from "./retry-button";
 
 type SearchParams = Record<string, string | string[] | undefined>;
@@ -247,6 +248,10 @@ export async function ProviderReviewsView({
   if (!provider) {
     if (inDialog) return <ProviderNotFound />;
     notFound();
+  }
+  const view = Array.isArray(params.view) ? params.view[0] : params.view;
+  if (view === "write") {
+    return <ProviderReviewWriteView provider={provider} inDialog={inDialog} />;
   }
 
   const topic = parseReviewTopic(params.topic);
