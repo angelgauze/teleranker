@@ -15,8 +15,8 @@ DITO, TNT and GOMO; the provider list is configurable). Requirements live in
 | Globe collector | Implemented, but the site currently blocks it; hand-entered promos are listed beside collected ones |
 | Smart, TNT, GOMO | Manual import only ([`docs/providers.md`](./docs/providers.md)) |
 | Safe publishing, run logs, alerts | Implemented (alerts go to the console until a channel is chosen) |
-| Provider pages and site navigation | Implemented (provider highlights to follow) |
-| Reviews and promo reports | Database, validation and form actions built; public pages to follow (`src/app/_actions/feedback.ts`) |
+| Provider pages and site navigation | Implemented, including provider review summaries |
+| Reviews and promo reports | Report UI and provider review summaries implemented; public review list and submission UI to follow (`src/app/_actions/feedback.ts`) |
 | Admin panel (review and report queues) | Implemented behind a shared passcode ([`docs/adr/0003-admin-sign-in.md`](./docs/adr/0003-admin-sign-in.md)) |
 
 No provider data is committed to this repository. Promos appear only after a

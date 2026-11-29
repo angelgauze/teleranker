@@ -2,9 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { loadProviderOverviews, type ProviderOverview } from "@/lib/db/promos";
+import { loadReviewSummaries, type ProviderReviewSummary, type PublicReview } from "@/lib/db/reviews";
 import { priceScale, rangeBar, scaleTicks, type PriceScale } from "@/lib/providers/price-scale";
 import { formatPriceRange } from "@/lib/providers/summary";
-import { formatPeso } from "@/lib/ui/format";
+import { findArea } from "@/lib/reviews/areas";
+import { REVIEW_TOPIC_LABELS } from "@/lib/reviews/topics";
+import { formatDate, formatPeso } from "@/lib/ui/format";
+import { describeError } from "@/lib/db/errors";
 import { DatabaseNotice } from "../_components/database-notice";
 import { HashScroll } from "../_components/hash-scroll";
 import { StatusMark } from "../_components/status-mark";
@@ -67,7 +71,78 @@ function PriceRange({ provider, scale }: { provider: ProviderOverview; scale: Pr
 
 const SECTION = "grid gap-x-12 gap-y-5 border-b border-line-soft py-8 md:grid-cols-2 md:py-10";
 
-function ProviderSection({ provider, scale }: { provider: ProviderOverview; scale: PriceScale | null }) {
+function ReviewCard({ review }: { review: PublicReview }) {
+  const area = findArea(review.areaCode)?.name;
+  const details = [area, formatDate(review.createdAt)].filter(Boolean).join(" · ");
+
+  return (
+    <article className="min-w-0 rounded-xl border border-line-soft bg-surface p-4">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+        <span className="inline-flex min-h-7 items-center rounded-md border border-line-strong px-2 text-xs font-medium text-fg">
+          {REVIEW_TOPIC_LABELS[review.topic]}
+        </span>
+        <span className="text-[13px] text-fg-3">{review.displayName ?? "Anonymous"}</span>
+      </div>
+      {details ? <p className="mt-2 text-xs text-fg-4">{details}</p> : null}
+      <p className="mt-2 break-words whitespace-pre-line text-sm leading-relaxed text-fg-2">{review.body}</p>
+    </article>
+  );
+}
+
+function ReviewsStrip({
+  provider,
+  summary,
+  unavailable,
+}: {
+  provider: ProviderOverview;
+  summary: ProviderReviewSummary | undefined;
+  unavailable: boolean;
+}) {
+  const headingId = `reviews-${provider.id}`;
+  const reviewCount = summary?.count ?? 0;
+
+  return (
+    <section aria-labelledby={headingId} className="min-w-0 border-t border-line-soft pt-5 md:col-span-2 md:pt-6">
+      <h3 id={headingId} className="text-sm font-medium text-fg">
+        What people say <span aria-hidden="true" className="text-fg-4">·</span>{" "}
+        {unavailable ? "reviews unavailable" : reviewCount > 0 ? `${reviewCount} review${reviewCount === 1 ? "" : "s"}` : "no reviews yet"}
+      </h3>
+
+      {unavailable ? (
+        <p role="status" className="mt-3 text-sm text-fg-3">
+          Reviews are temporarily unavailable. The provider information is still shown.
+        </p>
+      ) : reviewCount > 0 ? (
+        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+          {summary?.latest.map((review) => <ReviewCard key={review.id} review={review} />)}
+        </div>
+      ) : null}
+
+      {!unavailable ? (
+        <Link
+          href={`/providers/${encodeURIComponent(provider.id)}/reviews`}
+          className="mt-3 inline-flex min-h-11 w-full items-center justify-center rounded-lg border border-line-strong px-4 text-[13px] font-medium text-fg hover:border-fg-4 focus-visible:outline-2 sm:w-auto"
+        >
+          {reviewCount > 0 ? "See all and write a review" : "Write the first review"}
+          <span aria-hidden="true" className="ml-1.5">→</span>
+          <span className="sr-only"> for {provider.name}</span>
+        </Link>
+      ) : null}
+    </section>
+  );
+}
+
+function ProviderSection({
+  provider,
+  scale,
+  reviewSummary,
+  reviewsUnavailable,
+}: {
+  provider: ProviderOverview;
+  scale: PriceScale | null;
+  reviewSummary: ProviderReviewSummary | undefined;
+  reviewsUnavailable: boolean;
+}) {
   const { summary, status } = provider;
   return (
     <section id={provider.id} aria-labelledby={`provider-${provider.id}`} className={`${SECTION} scroll-mt-20 sm:scroll-mt-24`}>
@@ -140,6 +215,7 @@ function ProviderSection({ provider, scale }: { provider: ProviderOverview; scal
           ) : null}
         </div>
       </div>
+      <ReviewsStrip provider={provider} summary={reviewSummary} unavailable={reviewsUnavailable} />
     </section>
   );
 }
@@ -166,6 +242,16 @@ const LABELS: Array<{ tone: ProviderOverview["status"]["tone"]; label: string; t
 export default async function ProvidersPage() {
   await connection();
   const { providers, databaseUnavailable } = await loadProviderOverviews();
+  let reviewSummaries = new Map<string, ProviderReviewSummary>();
+  let reviewsUnavailable = false;
+  if (!databaseUnavailable && providers.length > 0) {
+    try {
+      reviewSummaries = await loadReviewSummaries(providers.map(({ id }) => id));
+    } catch (error) {
+      reviewsUnavailable = true;
+      console.error("Failed to load provider review summaries:", describeError(error).message);
+    }
+  }
   const scale = priceScale(providers.map(({ summary }) => summary));
 
   return (
@@ -187,7 +273,13 @@ export default async function ProvidersPage() {
       ) : (
         <div className="mt-8 border-t border-line-soft md:mt-14 short:mt-6">
           {providers.map((provider) => (
-            <ProviderSection key={provider.id} provider={provider} scale={scale} />
+            <ProviderSection
+              key={provider.id}
+              provider={provider}
+              scale={scale}
+              reviewSummary={reviewSummaries.get(provider.id)}
+              reviewsUnavailable={reviewsUnavailable}
+            />
           ))}
 
           <section aria-labelledby="update-labels" className="pt-10 md:pt-16">
